@@ -15,12 +15,12 @@ This version does not implement wikilink resolution, full Markdown rendering, a 
 
 ## Build and install
 
-This ZIP is source code, not an APK. It has a pinned Gradle 8.7 / Android Gradle Plugin 8.5.2 / Java 17 build. minSdk and targetSdk are 34 (Android 14). There are no third-party app runtime dependencies.
+The repository contains the source code and both a direct Android SDK build and a pinned Gradle 8.7 / Android Gradle Plugin 8.5.2 / Java 17 build. minSdk and targetSdk are 34 (Android 14). There are no third-party app runtime dependencies.
 
 ### Option A: Build on your Mac
 
 1. Install Android Studio from https://developer.android.com/studio . Open its SDK Manager and install **Android SDK Platform 34**, **Android SDK Build-Tools 34.0.0**, and (for USB installation) **Android SDK Platform-Tools**. Quit Android Studio if desired.
-2. Extract the ZIP to a new folder. In Terminal, from the extracted project folder, run:
+2. Clone or download the repository. In Terminal, from the project folder, run:
 
    ```bash
    /bin/bash ./build_on_mac.sh
@@ -32,9 +32,11 @@ This ZIP is source code, not an APK. It has a pinned Gradle 8.7 / Android Gradle
 
 ### Option B: Build on GitHub
 
-The GitHub Actions workflow runs the codec tests, compiles, lints and uploads the debug APK as an Actions artifact. Download and extract the artifact before installing it on the phone. Never upload personal writing documents, credentials or signing keys to this repository.
+The default GitHub Actions workflow runs the codec tests, compiles Java, packages the Android resources, translates bytecode to DEX, aligns and debug-signs the APK using the preinstalled Android 14 SDK, verifies the signature and publishes the APK and SHA-256 checksum as an Actions artifact. It does not download Gradle dependencies. A full Gradle lint job is available as an optional workflow dispatch input (`run_gradle_lint`).
 
-Hosted CI may use your GitHub Actions allowance. A fresh runner may generate a different debug signing key on each build, meaning a later APK might not install over the previous package. Use a stable Mac signing key for ongoing versions. Uninstalling to replace an app would delete its app-private drafts and backups: export or resolve them first.
+The [first successful test APK build](https://github.com/JPS-IOPTUM/IOPTUM-PlainLeaf/actions/runs/50544472135) is available under **Artifacts → Plainleaf-v001-debug**. Download and extract the artifact, and verify the APK against `SHA256SUMS.txt` before installing it. Never upload personal writing documents, credentials or signing keys to this repository.
+
+Hosted CI may use your GitHub Actions allowance. The direct SDK test build generates a fresh debug signing key on each run, meaning a later APK might not install over the previous package. Use a stable Mac signing key for ongoing versions. Uninstalling to replace an app would delete its app-private drafts and backups: export or resolve them first.
 
 ## iCloud and Mac synchronisation: safe first test
 
@@ -55,7 +57,7 @@ Your existing iCloud documents stay where they are. A dedicated active writing f
 
 ## Acceptance test on the Mac and Pixel before using real documents
 
-- First build: run lint and check that the APK installs and opens on Android 14.
+- First build: check that the APK installs and opens on Android 14, and run the optional Gradle lint job when Maven Central access is available.
 - Theme: black screen and white text; toggle light mode and back; restart and check preference persists.
 - Basic: create a .md name, verify actual filename, enter heading, Unicode and Markdown; test shortcuts, focus, file list, and search.
 - Storage: close/reopen and check that file bytes match expected text; verify line endings. Force-stop/reopen with a pending draft and check recovery. Do not assume a draft survives uninstalling.
@@ -66,7 +68,7 @@ Your existing iCloud documents stay where they are. A dedicated active writing f
 
 ## Limits and validation record
 
-Fourteen platform-independent codec checks and a Java syntax parse passed during initial development. Android compile/lint results are recorded separately in GitHub Actions. A physical Android test and a two-device synchronisation test are required before editing important documents.
+Fourteen platform-independent codec checks and a Java syntax parse passed during initial development. GitHub Actions run 50544472135 completed successfully: actual Java compilation, Android resource packaging, DEX generation, APK alignment and APK Signature Scheme v3 verification passed. Full Gradle lint remains outstanding because Maven Central returned HTTP 429 during dependency resolution. A physical Android test and a two-device synchronisation test are required before editing important documents.
 
 SAF writes lack an atomic compare-and-swap. A competing sync process can still change a file in the gap between the final hash check and the write; interruption during provider writes can truncate an original. Private backups, read-back checking and sync versioning reduce but do not eliminate this risk. Private drafts and backup files are not independently encrypted by Plainleaf and should be protected by Android device security; they are excluded from app backup and removed if the app is uninstalled. Save/export important drafts before that.
 
