@@ -1,19 +1,46 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+    inputs:
+      run_gradle_lint:
+        description: Also run Gradle lint (requires Maven Central access)
+        type: boolean
+        default: false
   push:
     paths:
       - 'app/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle.properties'
+      - 'build_android_sdk.sh'
       - '.github/workflows/android.yml'
       - 'tests/**'
 permissions:
   contents: read
 jobs:
   build:
-    # The 26.04 default image no longer includes sdkmanager.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Codec tests
+        run: bash tests/run.sh
+      - name: Compile, package, sign and verify APK using installed Android SDK
+        run: bash build_android_sdk.sh
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plainleaf-v001-debug
+          path: |
+            dist/IOPTUM_PlainLeaf_v001_debug.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+  gradle-lint:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_gradle_lint
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -25,25 +52,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Check preinstalled Android API 34
-        run: |
-          test -s "$ANDROID_HOME/platforms/android-34/android.jar"
-          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
-      - name: Codec tests
-        run: bash tests/run.sh
-      - name: Build and lint
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify package and checksum
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/IOPTUM_PlainLeaf_v001_debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs dist/IOPTUM_PlainLeaf_v001_debug.apk
-          cd dist
-          sha256sum IOPTUM_PlainLeaf_v001_debug.apk > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Plainleaf-v001-debug
-          path: dist/
-          if-no-files-found: error
+      - name: Full Android Gradle lint
+        run: gradle --no-daemon :app:lintDebug
