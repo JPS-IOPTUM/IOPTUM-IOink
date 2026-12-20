@@ -38,22 +38,94 @@ The [first successful test APK build](https://github.com/JPS-IOPTUM/IOPTUM-Plain
 
 Hosted CI may use your GitHub Actions allowance. The direct SDK test build generates a fresh debug signing key on each run, meaning a later APK might not install over the previous package. Use a stable Mac signing key for ongoing versions. Uninstalling to replace an app would delete its app-private drafts and backups: export or resolve them first.
 
-## iCloud and Mac synchronisation: safe first test
+## Setup guide: Mac, Pixel and optional iPad
 
-iA Writer uses iCloud on the Mac, while Android has no normal native iCloud Drive folder client. Plainleaf deliberately has no Apple ID or iCloud login. The Mac is the bridge.
+Plainleaf edits ordinary local text files. Syncthing (Mac) and Syncthing-Fork (Android) perform the wireless file transfer; Plainleaf does not connect to iCloud, require an Apple ID or perform network synchronisation itself.
 
-1. Back up the existing iA Writer library before any synchronisation changes. Do not move, rename or share the full iCloud app container.
-2. Create a **new** test folder in your home folder (outside iCloud Drive), e.g. `~/Plainleaf-Test`. Put a newly created test Markdown file in it. Do not start with existing documents.
-3. Add that folder as a Location in iA Writer on the Mac (Go > Add Location, or use the plus button beside Locations).
-4. Install Syncthing on the Mac (https://syncthing.net/downloads/), and Syncthing-Fork on Android from the maintained project repository or F-Droid:
-   - https://github.com/researchxxl/syncthing-android
-   - https://f-droid.org/packages/com.github.catfriend1.syncthingfork/
-   The original official Android app was discontinued in 2024.
-5. Pair the devices by checking each other's device identifiers. Share only the new test folder with your own phone, not anyone else. On the Pixel select a writable local directory such as `Documents/Plainleaf-Test` as the destination (create the subfolder if needed). Configure send/receive both ways and enable Syncthing file versioning on both endpoints where available. Do not disable encrypted transport, and do not expose the management interface to the public internet. Android battery optimisation may delay background transfers; check Syncthing's sync status.
-6. Open Plainleaf and tap **Folder**. Select the exact same local Android directory through Android's system folder picker. Tap the test file to edit it. Verify black background and white normal text.
-7. Run the acceptance tests below. Once successful, choose whether to keep selected active documents in the dedicated location or test a small dedicated iCloud Drive subfolder kept downloaded on the Mac. The latter would involve two independent sync engines touching the same files and must be separately tested with backups. Do not add the entire existing iCloud library to Syncthing directly: cloud placeholders, unsynchronised edits, deletions and conflicts can cause loss.
+- For Mac and Android alone, a dedicated local folder outside iCloud is the recommended and simplest arrangement.
+- If iA Writer must also stay synchronised with an iPad or other Apple device, the Mac can act as a bridge between its local iCloud Drive files and the Pixel. This uses two independent synchronisation engines and is an optional, higher-risk arrangement, not a certified iCloud integration. Keep the library downloaded, retain independent backups and test using disposable documents first.
 
-Your existing iCloud documents stay where they are. A dedicated active writing folder will appear alongside iCloud in the Mac iA Writer library; it does not automatically move or replicate the whole historical iCloud library. A true iCloud-to-Android bridge for the existing library has not yet been implemented or certified.
+Do not share the whole iCloud Drive or the iA Writer app container parent. Share only a folder you explicitly intend to make available on your own Pixel. Avoid editing the same document simultaneously on different devices. A local save is not proof that both sync services have finished. File versioning is not a substitute for independent backups.
+
+### 1. Pair Syncthing on the Mac and Pixel
+
+1. Install [Syncthing on the Mac](https://syncthing.net/downloads/) and [Syncthing-Fork on Android](https://github.com/researchxxl/syncthing-android) (also available via [F-Droid](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/)). The original official Android app was discontinued in 2024.
+2. On the Mac, open [http://127.0.0.1:8384](http://127.0.0.1:8384) in a browser. Syncthing may run in the background without displaying a normal Mac application window. All references to Mac Syncthing buttons below refer to this browser page.
+3. On the Pixel, open Syncthing-Fork. Open its top-left menu (☰) and select **Web GUI**. This is the Syncthing control page inside the Android app. If it does not load, return to the main app and ensure Syncthing is running; reopen it if necessary.
+4. In each Web GUI, use the device identification link or **Actions → Show ID** (the gear menu within the page), then use **Add Remote Device** to add the other device. Confirm the exact full device IDs and choose recognisable names. Do not share with unknown devices.
+5. Keep Syncthing running on both devices. Wi-Fi is sufficient; no cable or Bluetooth pairing is required. If Android battery optimisation interrupts synchronisation, review battery restrictions for Syncthing-Fork. Keep the GUI bound to the local interface, enable GUI authentication as appropriate, and never expose it to the public internet.
+
+### 2. Test a disposable local folder first
+
+On the Mac, create a new local test folder outside iCloud, for example:
+
+```bash
+/bin/bash -c 'p="$HOME/Plainleaf-Test"; mkdir "$p" && printf "# Synchronisation test\n" > "$p/Sync-Test.md"'
+```
+
+This command fails without overwriting anything if the folder already exists.
+
+1. In the Mac Syncthing Web GUI, click **Add Folder**. Set the label to `Plainleaf-Test` and the path to the actual full path of that test folder. Use **Send & Receive**.
+2. In the **Sharing** tab, tick the Pixel. In **File Versioning**, select **Simple File Versioning**, retain (for example) 10 old versions, and save.
+3. On the Pixel, open Syncthing-Fork → ☰ → **Web GUI**. Look for a yellow **New Folder** invitation for that label, then tap **Add**. The Mac marking its folder as **Up to Date** does not prove that the Pixel has accepted the share. If the Mac's Sharing tab says that the remote device has not accepted sharing, accept it on the Pixel.
+4. Use the Pixel folder path `/storage/emulated/0/Documents/Plainleaf-Test`. Keep the offered folder ID unchanged. Save and wait for both devices to report **Up to Date**. Confirm the test file is present on Android.
+5. In iA Writer on the Mac, use **Go → Add Location…** in the Mac menu bar and choose the local test folder (in the folder chooser, ⌘⇧G can take you directly to its path). The added location will appear alongside, not replace, iCloud.
+6. Open and edit the test document in Plainleaf as described below, then verify the text on the Mac. Edit it in iA Writer, save, wait for sync, and reopen it on the Pixel to confirm the reverse direction.
+
+### 3. Connect the folder in Plainleaf (one-time permission)
+
+1. Open Plainleaf, and tap **Back** if an editor is open. On the black document browser, tap **Folder**. This launches Android's system folder picker.
+2. Navigate to **Pixel 5 → Documents → Plainleaf-Test**, or whichever exact local directory you configured in Syncthing-Fork. Do not attempt to grant the entire device root.
+3. While inside the desired directory, tap **Use this folder**, then **Allow**. This grants read/write access to the selected tree. It does not upload any files.
+4. Plainleaf returns to its own black document browser, labelled **Plainleaf**, with a search field and document list. Browse folders and open documents **from this screen**. The Android system picker is not Plainleaf's editor; opening or previewing individual files in that picker does not grant editing access.
+5. In the document browser, use **Up** to navigate one folder level up, **Refresh** to reload the list and **New** for a document in that directory. Inside a document, use **Back** to return to the browser, **Save** to save explicitly, or **⋮** for font, text size, theme, Markdown styling, focus and recovery options. The editor normally autosaves after typing.
+6. **Folder** is for selecting or changing the library, not for opening each document. Plainleaf persists its folder grant across app restarts. A new grant may be required if the selected folder changes or Android revokes access.
+
+### 4. Optional: keep the live iCloud library and test the Mac bridge
+
+Only do this if you also want iCloud synchronisation to another Apple device. Prefer a dedicated active writing subfolder if that meets your needs.
+
+1. Identify the actual live library using a recent iA Writer document, rather than a similarly named backup found in Finder. The usual iA Writer iCloud location on a Mac is `~/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents` (verify this on your own installation).
+2. In Finder, click **iCloud Drive** in the sidebar. Right-click the **iA Writer** folder itself and select **Keep Downloaded** if available; wait until all contents are downloaded. Do not proceed if you cannot ensure that the files stay locally available.
+3. Make and verify a dated independent backup outside iCloud and outside any shared folder. Close active documents while copying them. For the usual path above, the following command creates a new unique backup directory in your home folder without changing or deleting the library. It checks file contents using `diff -qr`; it is not a complete metadata or cloud-side integrity audit.
+
+```bash
+/bin/bash -c '
+src="$HOME/Library/Mobile Documents/27N4MQEA55~pro~writer/Documents"
+[ -d "$src" ] || { echo "Source not found"; exit 1; }
+backup=$(mktemp -d "$HOME/iA-Writer-Backup-$(date +%Y%m%d-%H%M%S).XXXXXX") || exit 1
+if ditto "$src" "$backup/Documents" && diff -qr "$src" "$backup/Documents"; then
+    echo "Backup: $backup/Documents"
+    du -sh "$backup/Documents"
+    echo "BACKUP: PASS"
+else
+    echo "BACKUP: FAIL"
+    exit 1
+fi
+'
+```
+
+4. Create a disposable subfolder inside the actual iCloud library (e.g. `PlainLeaf-iCloud-Test`) with a newly created `Test.md`. Share just that subfolder using the Mac Web GUI, **Send & Receive**, and simple versioning. Accept the invitation on the Pixel and set its location to `/storage/emulated/0/Documents/PlainLeaf-iCloud-Test`. Set Plainleaf's **Folder** to that Android folder and allow access.
+5. Edit the test file on the Pixel, save, wait for sync, and confirm the change in iA Writer's iCloud location on the Mac. Edit it back on the Mac and confirm the Pixel receives it. If an iPad is part of the arrangement, open the test file in iA Writer there, confirm the Pixel change reaches it, then edit on the iPad and confirm it reaches the Pixel through the Mac. The Mac must be running and connected when bridging changes. Do not claim a three-device test before this round trip passes.
+
+### 5. Optional expansion to the full iA Writer Documents folder
+
+This carries increased risk because iCloud and Syncthing can both change the same files. Keeping files downloaded and using versioning reduces but does not eliminate risk from conflicts, placeholders, overwrites or propagated deletions. A separate local shared library remains the recommended default. Expand only with an independent verified backup, an accepted risk decision and a successful disposable test. Prefer to complete the Apple-device round trip before relying on the arrangement.
+
+1. Remove the temporary iCloud-subfolder share from Syncthing on **both devices** using **Edit → Remove**. This removes the share configuration, not the existing local documents. Do not leave overlapping Syncthing shares for a parent and its child. Do not manually delete any documents to clear a share.
+2. On the Mac, **Add Folder** with label `iA Writer Library` and the exact absolute path of the verified iA Writer `Documents` directory (not the whole container or iCloud Drive). Choose **Send & Receive**; tick the Pixel in **Sharing**. Enable **Simple File Versioning**, keep 10 versions and use an absolute **Versions Path** outside iCloud and outside the shared library, on the same filesystem (for example a dedicated `iA-Writer-Syncthing-Versions` folder under your home directory). Keep independent backups too; Syncthing versioning only archives incoming replacements/deletions, not every local edit.
+3. On the Pixel, accept the new invitation through Syncthing-Fork's **Web GUI**. Choose a new, separate local directory such as `/storage/emulated/0/Documents/iA-Writer-Library`. Keep the offered folder ID unchanged. Enable file versioning on the Pixel as well where practical, preferably in a separate non-shared directory. Wait for sync.
+4. Inspect **Global State**, **Local State**, and any **Out of Sync Items** in the Pixel Web GUI. Counts should agree and both endpoints should be up to date before claiming the complete library has synchronised. Check remaining errors rather than overriding or deleting files. Certain names allowed on Mac may not be usable on Android shared storage; characters such as `*`, `?` and others can cause failures. Confirm the actual error and review potential broken links before renaming anything.
+5. In Plainleaf, tap **Folder**, browse to **Documents → iA-Writer-Library**, tap **Use this folder → Allow**, and then use Plainleaf's own document browser. Old test directories may still be visible in Android's picker because removing a Syncthing share does not delete its local data. Select the current library, not an old test copy.
+6. For ongoing use, save a document on one device, wait for the relevant sync services to finish, and reopen it on the other device before editing. If Plainleaf reports a source change or save failure, preserve the draft (use **Save draft as new file**), review the original and resolve the conflict; do not blindly overwrite an original. Keep periodic separately verified backups. If iCloud stops keeping files local or unexpected deletions/conflicts occur, pause the affected share and investigate.
+
+### Physical-device findings
+
+- The debug APK installed and ran on a Pixel 5 using Android 14. The black canvas, white text, folder selection, editing and local saving were observed working.
+- A disposable local folder passed Pixel-to-Mac and Mac-to-Pixel synchronisation, including edits made in iA Writer.
+- A disposable subfolder inside the locally downloaded iCloud iA Writer library passed both directions between the Mac's iCloud library and the Pixel. This did not independently prove upload to iCloud or receipt on another Apple device.
+- An independently verified local backup was made before expanding the share. The first full-library sync transferred 447 of 450 indexed files and all 76 indexed directories. Three files remained out of sync; incompatible filenames were suspected, but their precise failure cause and resolution had not yet been confirmed. The library was browsable in Plainleaf. This is an initial field test, not complete library acceptance.
+- iPad round-trip verification, full-library completion, Android versioning verification, conflict/offline recovery testing and full Gradle lint remain outstanding. Do not treat the three-device workflow as certified.
 
 ## Acceptance test on the Mac and Pixel before using real documents
 
@@ -68,7 +140,7 @@ Your existing iCloud documents stay where they are. A dedicated active writing f
 
 ## Limits and validation record
 
-Fourteen platform-independent codec checks and a Java syntax parse passed during initial development. GitHub Actions run 50544472135 completed successfully: actual Java compilation, Android resource packaging, DEX generation, APK alignment and APK Signature Scheme v3 verification passed. Full Gradle lint remains outstanding because Maven Central returned HTTP 429 during dependency resolution. A physical Android test and a two-device synchronisation test are required before editing important documents.
+Fourteen platform-independent codec checks and a Java syntax parse passed during initial development. GitHub Actions run 50544472135 completed successfully: actual Java compilation, Android resource packaging, DEX generation, APK alignment and APK Signature Scheme v3 verification passed. Full Gradle lint remains outstanding because Maven Central returned HTTP 429 during dependency resolution. A physical Pixel 5 test and disposable two-device synchronisation tests have since passed as described above. Full-library and three-device acceptance remain incomplete.
 
 SAF writes lack an atomic compare-and-swap. A competing sync process can still change a file in the gap between the final hash check and the write; interruption during provider writes can truncate an original. Private backups, read-back checking and sync versioning reduce but do not eliminate this risk. Private drafts and backup files are not independently encrypted by Plainleaf and should be protected by Android device security; they are excluded from app backup and removed if the app is uninstalled. Save/export important drafts before that.
 
