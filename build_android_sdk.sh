@@ -17,7 +17,7 @@ command -v zip >/dev/null
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/gen" "$work/classes" "$work/dex" "$root/dist"
-target="$root/dist/IOPTUM_PlainLeaf_v001_debug.apk"
+target="$root/dist/IOPTUM_IOink_v002_debug.apk"
 [[ ! -e "$target" ]] || { echo "Refusing to overwrite existing APK: $target" >&2; exit 1; }
 # Build-only manifest: AGP normally adds the package name during manifest merge.
 python3 - "$root/app/src/main/AndroidManifest.xml" "$work/AndroidManifest.xml" <<'PY'
@@ -32,7 +32,7 @@ PY
 "$tools/aapt2" compile --dir "$root/app/src/main/res" -o "$work/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" \
   --java "$work/gen" --min-sdk-version 34 --target-sdk-version 34 \
-  --version-code 1 --version-name 0.1.0 -o "$work/base.apk" "$work/resources.zip"
+  --version-code 2 --version-name 0.2.0 -o "$work/base.apk" "$work/resources.zip"
 sources=()
 while IFS= read -r -d '' f; do sources+=("$f"); done < <(find "$root/app/src/main/java" "$work/gen" -name '*.java' -type f -print0)
 javac --release 17 -encoding UTF-8 -classpath "$platform" -d "$work/classes" "${sources[@]}"
@@ -49,6 +49,6 @@ keytool -genkeypair -keystore "$work/debug.jks" -storetype JKS \
 "$tools/apksigner" verify --verbose --print-certs "$target"
 "$tools/zipalign" -c -p 4 "$target"
 "$tools/aapt2" dump badging "$target"
-(cd "$root/dist" && sha256sum IOPTUM_PlainLeaf_v001_debug.apk > SHA256SUMS.txt)
+(cd "$root/dist" && sha256sum IOPTUM_IOink_v002_debug.apk > SHA256SUMS.txt)
 cat "$root/dist/SHA256SUMS.txt"
 echo "SDK-only APK build PASS: $target"

@@ -34,9 +34,9 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Plainleaf-v001-debug
+          name: IOink-v002-debug
           path: |
-            dist/IOPTUM_PlainLeaf_v001_debug.apk
+            dist/IOPTUM_IOink_v002_debug.apk
             dist/SHA256SUMS.txt
           if-no-files-found: error
   gradle-lint:

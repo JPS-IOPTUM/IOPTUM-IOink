@@ -173,11 +173,11 @@ public final class MainActivity extends Activity {
     }
     private void showBrowser() {
         generation++; session=null; editor=null;ownedSpans.clear();status=null;count=null;pageBase();
-        LinearLayout top=horizontal();title(top,"Plainleaf");addAction(top,dark?"Light":"Dark",this::toggleTheme);
+        LinearLayout top=horizontal();title(top,"IOink");addAction(top,dark?"Light":"Dark",this::toggleTheme);
         addAction(top,"Folder",this::chooseTree);page.addView(top);
         TextView sub=text("Your documents",13,soft());sub.setPadding(dp(6),dp(12),0,dp(9));page.addView(sub);
         if(storage==null){
-            TextView t=text("Choose your synchronised writing folder to open Markdown and text files. Plainleaf never uploads them.",16,fg());
+            TextView t=text("Choose your synchronised writing folder to open Markdown and text files. IOink never uploads them.",16,fg());
             t.setPadding(dp(6),dp(28),dp(6),dp(20));page.addView(t);
             page.addView(action("Choose a folder",this::chooseTree));return;
         }

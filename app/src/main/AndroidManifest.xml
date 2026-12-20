@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- No network or unrestricted storage permissions. -->
-    <application android:label="Plainleaf" android:icon="@drawable/ic_plainleaf" android:theme="@style/AppTheme"
+    <application android:label="IOink" android:icon="@drawable/ic_plainleaf" android:theme="@style/AppTheme"
         android:allowBackup="false" android:fullBackupContent="false"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true"
