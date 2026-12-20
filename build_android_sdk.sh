@@ -17,7 +17,7 @@ command -v zip >/dev/null
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/gen" "$work/classes" "$work/dex" "$root/dist"
-target="$root/dist/IOPTUM_IOink_v002_debug.apk"
+target="$root/dist/IOPTUM_IOink_v003_debug.apk"
 [[ ! -e "$target" ]] || { echo "Refusing to overwrite existing APK: $target" >&2; exit 1; }
 # Build-only manifest: AGP normally adds the package name during manifest merge.
 python3 - "$root/app/src/main/AndroidManifest.xml" "$work/AndroidManifest.xml" <<'PY'
@@ -25,14 +25,14 @@ import sys, xml.etree.ElementTree as ET
 tree=ET.parse(sys.argv[1]);root=tree.getroot()
 android='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', android)
-root.set('package','uk.co.plainleaf.writer')
+root.set('package','uk.co.ioptum.ioink')
 root.find('application').set('{'+android+'}debuggable','true')
 tree.write(sys.argv[2],encoding='utf-8',xml_declaration=True)
 PY
 "$tools/aapt2" compile --dir "$root/app/src/main/res" -o "$work/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" \
   --java "$work/gen" --min-sdk-version 34 --target-sdk-version 34 \
-  --version-code 2 --version-name 0.2.0 -o "$work/base.apk" "$work/resources.zip"
+  --version-code 3 --version-name 0.3.0 -o "$work/base.apk" "$work/resources.zip"
 sources=()
 while IFS= read -r -d '' f; do sources+=("$f"); done < <(find "$root/app/src/main/java" "$work/gen" -name '*.java' -type f -print0)
 javac --release 17 -encoding UTF-8 -classpath "$platform" -d "$work/classes" "${sources[@]}"
@@ -48,7 +48,11 @@ keytool -genkeypair -keystore "$work/debug.jks" -storetype JKS \
   --ks-key-alias androiddebugkey --out "$target" "$work/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$target"
 "$tools/zipalign" -c -p 4 "$target"
-"$tools/aapt2" dump badging "$target"
-(cd "$root/dist" && sha256sum IOPTUM_IOink_v002_debug.apk > SHA256SUMS.txt)
+badging="$("$tools/aapt2" dump badging "$target")"
+printf '%s\n' "$badging"
+grep -Fq "package: name='uk.co.ioptum.ioink' versionCode='3' versionName='0.3.0'" <<< "$badging"
+grep -Fq "application-label:'IOink'" <<< "$badging"
+grep -Fq "launchable-activity: name='uk.co.plainleaf.writer.MainActivity'" <<< "$badging"
+(cd "$root/dist" && sha256sum IOPTUM_IOink_v003_debug.apk > SHA256SUMS.txt)
 cat "$root/dist/SHA256SUMS.txt"
 echo "SDK-only APK build PASS: $target"

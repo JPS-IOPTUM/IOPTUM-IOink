@@ -1,6 +1,6 @@
-# IOink v002
+# IOink v003
 
-**IOink by IOPTUM** (formerly PlainLeaf) is a small, local-first Markdown and plain-text editor. Version 0.2.0 is a branding-only update: the existing internal Android application ID (`uk.co.plainleaf.writer`) and preference storage remain unchanged. The menu, editing functionality, local files and sync arrangement are unchanged. The previous debug APK remains a historical test release.
+**IOink by IOPTUM** (formerly PlainLeaf) is a small, local-first Markdown and plain-text editor. Version 0.3.0 establishes the distinct Android application ID `uk.co.ioptum.ioink` so IOink can be installed alongside an existing PlainLeaf v001 installation (or IOink v002). Java namespace and editor implementation remain unchanged. No library files or Syncthing settings are changed. Older APKs remain historical test releases.
 
 Native Android writing companion targeting Android 14 (API 34), including the Google Pixel 5. This is an original interface, not a replica of iA Writer. No proprietary assets are included.
 
@@ -36,9 +36,19 @@ The repository contains the source code and both a direct Android SDK build and 
 
 The default GitHub Actions workflow runs the codec tests, compiles Java, packages the Android resources, translates bytecode to DEX, aligns and debug-signs the APK using the preinstalled Android 14 SDK, verifies the signature and publishes the APK and SHA-256 checksum as an Actions artifact. It does not download Gradle dependencies. A full Gradle lint job is available as an optional workflow dispatch input (`run_gradle_lint`).
 
-The current debug build is uploaded under **Artifacts → IOink-v002-debug** in [Actions](https://github.com/JPS-IOPTUM/IOPTUM-PlainLeaf/actions), with APK `IOPTUM_IOink_v002_debug.apk`. The [first successful historical PlainLeaf v001 test build](https://github.com/JPS-IOPTUM/IOPTUM-PlainLeaf/actions/runs/50544472135) remains available in its original workflow history (artifact expiry may apply). Download and extract the artifact, and verify the APK against `SHA256SUMS.txt` before installing it. Never upload personal writing documents, credentials or signing keys to this repository.
+The current debug build is uploaded under **Artifacts → IOink-v003-debug** in [Actions](https://github.com/JPS-IOPTUM/IOPTUM-IOink/actions), with APK `IOPTUM_IOink_v003_debug.apk`. The [first successful historical PlainLeaf v001 test build](https://github.com/JPS-IOPTUM/IOPTUM-IOink/actions/runs/50544472135) remains available in its original workflow history (artifact expiry may apply). Download and extract the artifact, and verify the APK against `SHA256SUMS.txt` before installing it. Never upload personal writing documents, credentials or signing keys to this repository.
 
-Hosted CI may use your GitHub Actions allowance. The direct SDK test build generates a fresh debug signing key on each run. In particular, an IOink v002 CI APK signed with a new key cannot update a PlainLeaf v001 APK signed by a different key, even though the application ID is unchanged. Production releases require a stable privately held signing key. Do not uninstall a working installation merely to rename it: uninstalling deletes app-private drafts, backups, retained folder permissions and preferences. First export or resolve all drafts and verify the shared library is safely synchronised and backed up. If a clean debug reinstall is deliberately chosen later, the shared Android Documents folder remains separate from app-private storage and can be selected again. Never delete the shared folder.
+Hosted CI may use your GitHub Actions allowance. The direct SDK CI build generates a fresh debug signing key on each run; subsequent CI APKs with the same application ID may not be installable as upgrades. Production releases require a stable privately held signing key. Never uninstall a working installation merely to rename it: uninstalling deletes its app-private drafts, backups, retained folder grants and preferences. Never delete the shared folder.
+
+## Upgrade from an existing PlainLeaf installation without disconnecting the library
+
+IOink v003 has a different application ID from PlainLeaf v001 and the short-lived IOink v002 branding build. Android therefore treats it as a separate app and permits side-by-side installation even though the debug signing keys differ.
+
+1. In the existing PlainLeaf app, finish editing and save. Preserve any unfinished drafts or previous copies that matter using the editor menu. Leave the old app installed and close its editor.
+2. Install the verified IOink v003 APK on the Pixel. Do not remove PlainLeaf or Syncthing-Fork, clear their data, change a Syncthing folder ID/path, or move the shared library.
+3. Open IOink and tap **Folder** or **Choose a folder**. Navigate to **Pixel 5 → Documents → iA-Writer-Library** (or the actual existing synchronised Android directory, if different). Tap **Use this folder → Allow**. This is one new grant for IOink, rather than a new synchronisation configuration. Android does not transfer a different app's private preferences or folder grants.
+4. Open a disposable test file in IOink, verify it opens and saves, then verify the change in iA Writer on the Mac. Do not edit the same document in both Android editors or on multiple devices simultaneously.
+5. Keep PlainLeaf installed as a fallback until IOink is verified and all private drafts/backups you wish to preserve have been exported. Reapply font/theme preferences in IOink if desired. The already synced documents remain on the same shared Android directory; IOink does not make a new copy or replace the Syncthing connection.
 
 ## Setup guide: Mac, Pixel and optional iPad
 
@@ -127,7 +137,7 @@ This carries increased risk because iCloud and Syncthing can both change the sam
 - A disposable local folder passed Pixel-to-Mac and Mac-to-Pixel synchronisation, including edits made in iA Writer.
 - A disposable subfolder inside the locally downloaded iCloud iA Writer library passed both directions between the Mac's iCloud library and the Pixel. This did not independently prove upload to iCloud or receipt on another Apple device.
 - An independently verified local backup was made before expanding the share. The first full-library sync transferred 447 of 450 indexed files and all 76 indexed directories. Three files remained out of sync; incompatible filenames were suspected, but their precise failure cause and resolution had not yet been confirmed. The library was browsable in IOink. This is an initial field test, not complete library acceptance.
-- The IOink v002 branding build requires its own build and physical-device check. iPad round-trip verification, full-library completion, Android versioning verification, conflict/offline recovery testing and full Gradle lint remain outstanding. Do not treat the three-device workflow as certified.
+- The IOink v003 migration build requires its own physical-device check. iPad round-trip verification, full-library completion, Android versioning verification, conflict/offline recovery testing and full Gradle lint remain outstanding. Do not treat the three-device workflow as certified.
 
 ## Acceptance test on the Mac and Pixel before using real documents
 
